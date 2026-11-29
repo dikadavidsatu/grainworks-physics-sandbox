@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grainworks — Physics Sandbox</title>
+<style>
+  :root {
+    --paper: #f2ede3; --ink: #221f1a; --muted: #7d7668;
+    --panel: #fffdf7; --panel-edge: #ddd5c2; --accent: #c2410c;
+    --accent-soft: #ffedd5; --blue: #0369a1; --blue-soft: #e0f2fe;
+    --green: #15803d; --red: #b91c1c; --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e2d2;
+    color: var(--ink); font-family: Georgia, "Times New Roman", serif; }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  /* ---------- header ---------- */
+  header { display: flex; align-items: center; gap: 16px; padding: 8px 16px;
+    background: var(--panel); border-bottom: 2px solid var(--panel-edge); }
+  #brand { font-size: 24px; font-weight: 900; letter-spacing: 1px; color: var(--accent); }
+  #brand span { display: block; font-size: 10px; letter-spacing: 4px; color: var(--muted);
+    font-weight: 700; }
+  #meters { display: flex; gap: 18px; font-size: 13px; color: var(--muted); }
+  #meters b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  header .spacer { flex: 1; }
+  .hbtn { background: var(--panel); color: var(--ink); border: 1.5px solid var(--panel-edge);
+    border-radius: 9px; padding: 7px 11px; font-size: 13px; cursor: pointer; font-weight: 700;
+    font-family: inherit; }
+  .hbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .hbtn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .hbtn.warn:hover { border-color: var(--red); color: var(--red); }
+  /* ---------- body ---------- */
+  #body { display: flex; flex: 1; min-height: 0; }
+  #palette { width: 216px; flex: none; background: var(--panel); overflow-y: auto;
+    border-right: 2px solid var(--panel-edge); padding: 12px; display: flex;
+    flex-direction: column; gap: 16px; }
+  #palette h2 { margin: 0 0 7px; font-size: 11px; letter-spacing: 2px; color: var(--muted);
+    text-transform: uppercase; font-family: system-ui, sans-serif; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .pick { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 8px;
+    background: #f6f1e6; border: 1.5px solid transparent; cursor: pointer; font-size: 13px;
+    text-align: left; font-family: inherit; color: var(--ink); }
+  .pick:hover { border-color: var(--panel-edge); }
+  .pick.sel { border-color: var(--accent); background: var(--accent-soft); }
+  .pick.sel.tool { border-color: var(--blue); background: var(--blue-soft); }
+  .pick .dot { width: 15px; height: 15px; border-radius: 50%; flex: none;
+    border: 1px solid rgba(0,0,0,.25); }
+  .pick .dot.sq { border-radius: 3px; }
+  .pick kbd { margin-left: auto; color: var(--muted); font-size: 10px; font-family: inherit; }
+  .pick.one { grid-column: 1 / -1; }
+  .slider { display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--muted); gap: 8px; }
+  .slider input[type=range] { width: 118px; accent-color: var(--accent); }
+  .slider input[type=number] { width: 54px; padding: 3px 5px; border: 1.5px solid var(--panel-edge);
+    border-radius: 6px; background: #fff; font-family: inherit; }
+  /* ---------- canvas ---------- */
+  #stage { flex: 1; min-width: 0; position: relative; display: flex; align-items: center;
+    justify-content: center; background: #d8cfb8; }
+  #board { display: block; background: #1c2733; max-width: 100%; max-height: 100%;
+    box-shadow: 0 0 0 2px #b9ad93, 0 16px 44px rgba(60,45,20,.35); cursor: crosshair;
+    touch-action: none; }
+  #toast { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+    background: rgba(34,31,26,.93); color: #f2ede3; border-radius: 8px; padding: 8px 16px;
+    font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  #toast.show { opacity: 1; }
+  /* ---------- footer ---------- */
+  footer { display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+    background: var(--panel); border-top: 2px solid var(--panel-edge); font-size: 13px; }
+  #current { color: var(--blue); font-weight: 800; white-space: nowrap; }
+  .quest { display: flex; align-items: center; gap: 7px; background: #f6f1e6;
+    border: 1.5px solid var(--panel-edge); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+  .quest.done { border-color: var(--green); color: var(--green); }
+  .quest .track { width: 60px; height: 6px; border-radius: 3px; background: #e3dcc9; overflow: hidden; }
+  .quest .track i { display: block; height: 100%; background: var(--accent); }
+  .quest.done .track i { background: var(--green); }
+  #tip { color: var(--muted); margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ---------- overlays ---------- */
+  .veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(30,25,15,.66); z-index: 5; }
+  .sheet { width: min(580px, 92%); background: var(--panel); border-radius: 16px;
+    border: 2px solid var(--panel-edge); padding: 28px 32px; box-shadow: 0 26px 60px rgba(0,0,0,.45); }
+  .sheet h1 { margin: 0 0 4px; font-size: 36px; letter-spacing: 2px; color: var(--accent); }
+  .sheet h2 { margin: 0 0 10px; font-size: 22px; }
+  .sheet p { margin: 8px 0; color: #4d463a; font-size: 14.5px; line-height: 1.55; }
+  .sheet ul { margin: 8px 0; padding-left: 20px; font-size: 13.5px; color: #4d463a; line-height: 1.75; }
+  .sheet .go { display: block; margin: 18px auto 4px; padding: 12px 36px; font-size: 16px;
+    font-weight: 800; font-family: inherit; background: var(--accent); color: #fff; border: 0;
+    border-radius: 10px; cursor: pointer; }
+  .sheet .go:hover { filter: brightness(1.08); }
+  .sheet kbd { background: #efe9da; border: 1px solid var(--panel-edge); border-bottom-width: 2px;
+    border-radius: 5px; padding: 1px 6px; font-size: 12px; font-family: inherit; }
+  .hidden { display: none !important; }
+  #live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="brand">GRAINWORKS<span>PHYSICS SANDBOX</span></div>
+    <div id="meters">
+      <span>FPS <b id="m-fps">60</b></span>
+      <span>Grains <b id="m-grains">0</b></span>
+      <span>Balls <b id="m-balls">0</b></span>
+      <span>Heat <b id="m-heat">20&deg;C</b></span>
+    </div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="b-pause" title="Pause / resume (Space)">&#10074;&#10074; Pause</button>
+    <button class="hbtn" id="b-flip" title="Flip gravity upside down (G)">&#8645; Flip gravity</button>
+    <button class="hbtn" id="b-shake" title="Jolt everything loose (J)">&#9889; Shake</button>
+    <button class="hbtn" id="b-save" title="Save this build (S)">&#128190; Save</button>
+    <button class="hbtn" id="b-load" title="Load the saved build (L)">&#128194; Load</button>
+    <button class="hbtn warn" id="b-clear" title="Clear the whole board (C)">&#128465; Clear</button>
+    <button class="hbtn" id="b-sound" title="Toggle sound (M)">&#128266; Sound</button>
+    <button class="hbtn" id="b-help" title="How to play (H)">? Help</button>
+  </header>
+
+  <div id="body">
+    <aside id="palette">
+      <section>
+        <h2>Materials</h2>
+        <div class="grid2" id="materials"></div>
+      </section>
+      <section>
+        <h2>Brush</h2>
+        <div class="slider">Size <input type="range" id="brush-size" min="1" max="40" value="9"></div>
+        <div class="slider">Flow <input type="range" id="brush-flow" min="1" max="10" value="7"></div>
+      </section>
+      <section>
+        <h2>Tools</h2>
+        <div class="grid2" id="tools"></div>
+      </section>
+      <section>
+        <h2>One-click scenes</h2>
+        <div class="grid2" id="scenes"></div>
+      </section>
+      <section>
+        <h2>World</h2>
+        <div class="slider">Gravity <input type="range" id="gravity" min="10" max="200" value="100"></div>
+        <div class="slider">Wind <input type="range" id="wind" min="-100" max="100" value="0"></div>
+        <div class="slider">Rain <input type="range" id="rain" min="0" max="10" value="0"></div>
+      </section>
+    </aside>
+
+    <main id="stage">
+      <canvas id="board" width="960" height="540" aria-label="Grainworks physics sandbox: paint materials, drop balls, set off explosions"></canvas>
+      <div id="toast"></div>
+      <div class="veil" id="intro">
+        <div class="sheet">
+          <h1>GRAINWORKS</h1>
+          <p><b>A physics sandbox.</b> Pour sand, water, lava and twenty-one other
+          materials onto the board, drop wrecking balls, light fuses, grow a
+          garden — then knock it all down again.</p>
+          <ul>
+            <li><b>Paint</b> with the mouse: pick a material on the left, drag to pour.</li>
+            <li><b>Right-drag</b> erases. <b>Scroll</b> changes the brush size.</li>
+            <li>Keys <kbd>1</kbd>–<kbd>9</kbd> materials, <kbd>B</kbd> ball, <kbd>X</kbd> bomb, <kbd>Space</kbd> pause.</li>
+            <li>Build a <b>scene</b> on the left, then blow it up — or finish the three quests below.</li>
+          </ul>
+          <button class="go" id="b-play">&#9654; Start playing</button>
+          <p style="text-align:center;font-size:12px;color:var(--muted)">No account, no network — everything runs in this page.</p>
+        </div>
+      </div>
+      <div class="veil hidden" id="help">
+        <div class="sheet">
+          <h2>How to play</h2>
+          <ul>
+            <li><kbd>Left mouse</kbd> paints the selected material or uses the selected tool.</li>
+            <li><kbd>Right mouse</kbd> erases. <kbd>Wheel</kbd> resizes the brush. <kbd>Space</kbd> pauses.</li>
+            <li><kbd>1</kbd>–<kbd>0</kbd> materials, <kbd>B</kbd> ball, <kbd>X</kbd> bomb, <kbd>E</kbd> eraser, <kbd>W</kbd> gust, <kbd>T</kbd> torch, <kbd>F</kbd> frost.</li>
+            <li><kbd>G</kbd> flips gravity, <kbd>S</kbd> saves, <kbd>L</kbd> loads, <kbd>C</kbd> clears, <kbd>M</kbd> mutes.</li>
+            <li>Water + lava makes stone and steam. Fire spreads through wood, oil, powder and fuse.</li>
+            <li>Acid dissolves metal, stone and glass. Seeds drink water and grow into sprouts.</li>
+            <li>Ice melts near heat; water freezes near ice. Fuse burns along its line, then lights powder.</li>
+            <li>Bombs and powder explode — debris flies, towers fall, balls scatter.</li>
+            <li>Finish the three quests at the bottom to master the sandbox.</li>
+          </ul>
+          <button class="go" id="b-close-help">Got it</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <footer>
+    <span id="current">Sand</span>
+    <span class="quest" id="q-grow">&#127793; Greenhouse <span class="track"><i style="width:0%"></i></span><b>0/50</b></span>
+    <span class="quest" id="q-flood">&#128167; Flood <span class="track"><i style="width:0%"></i></span><b>0/900</b></span>
+    <span class="quest" id="q-boom">&#128163; Demolition <span class="track"><i style="width:0%"></i></span><b>0/300</b></span>
+    <span id="tip">Drag to paint &middot; right-drag erases &middot; scroll resizes the brush</span>
+  </footer>
+</div>
+<p id="live" role="status" aria-live="polite"></p>
+<script type="module" src="./src/boot.js"></script>
+</body>
+</html>
