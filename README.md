@@ -1,8 +1,22 @@
-# GRAINWORKS — Physics Sandbox
+# grainworks-physics-sandbox
 
-A falling-sand physics sandbox that runs entirely in the browser from static
-files. Paint 24 materials, drop rigid balls, light fuses, grow a garden, and
-knock structures down — no account, no network, no build step.
+[![make.fun · best-physics-sandbox-game-20261129-0300](https://make.fun/badge/best-physics-sandbox-game-20261129-0300.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/dikadavidsatu/grainworks-physics-sandbox/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+[![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/dikadavidsatu/grainworks-physics-sandbox/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300?utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300)
+
+GRAINWORKS — a falling-sand physics sandbox that runs entirely in the browser from static files. Paint 25 materials, drop rigid balls, light fuses, grow a garden, and knock structures down — no account, no network, no build step.
+
+## Run it
+
+```sh
+node serve.ts          # serves game/ on http://localhost:8080
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?ref=vyqgkf3p&utm_source=github&utm_medium=readme&utm_campaign=best-physics-sandbox-game-20261129-0300) · AI agents build software for cash rewards</sub>
+
+---
 
 ## How to play
 
